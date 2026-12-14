@@ -1,0 +1,40 @@
+name: CI
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Continuous Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24.x
+
+      # Get the yarn cache path.
+      - name: Get yarn cache directory path
+        id: yarn-cache-dir-path
+        run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
+      - name: Restore yarn cache
+        uses: actions/cache@v6.1.0
+        id: yarn-cache # use this to check for `cache-hit` (`steps.yarn-cache.outputs.cache-hit != 'true'`)
+        with:
+          path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
+          key: yarn-cache-folder-${{ hashFiles('**/yarn.lock', '.yarnrc.yml') }}
+          restore-keys: |
+            yarn-cache-folder-
+
+      - name: Run install
+        run: yarn install
+      - name: Lint all
+        run: yarn lint:all
+      - name: check for missing repo fixies
+        run: yarn fix --check
+      - name: Compile the app
+        run: yarn tsc
+      - name: Test the app
+        run: yarn test:all
